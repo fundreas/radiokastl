@@ -5,7 +5,7 @@ var RK = window.RK || {};
 window.RK = RK;
 
 RK.config = {
-  VERSION: "1.0.1",
+  VERSION: "1.0.2",
 
   DEFAULT_STATIONS_URL: "data/stations.default.json",
 

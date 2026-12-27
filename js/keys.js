@@ -38,6 +38,12 @@ RK.keys = (function () {
   bind([404], A.GREEN);
   bind([405], A.YELLOW);
   bind([406], A.BLUE);
+  // Ziffern als Steuerkreuz (Ziffernreihe, Nummernblock); 0/1/3/7/9 ohne Funktion
+  bind([50, 98], A.UP);      // 2
+  bind([52, 100], A.LEFT);   // 4
+  bind([54, 102], A.RIGHT);  // 6
+  bind([56, 104], A.DOWN);   // 8
+  bind([53, 101], A.OK);     // 5
 
   // PC-Tastatur (Entwicklung)
   bind([27], A.BACK);        // Esc (Backspace = 8 siehe oben)
@@ -48,10 +54,10 @@ RK.keys = (function () {
   bind([66], A.PREV);        // B
   bind([33], A.NEXT);        // Bild auf
   bind([34], A.PREV);        // Bild ab
-  bind([49, 97], A.RED);     // 1
-  bind([50, 98], A.GREEN);   // 2
-  bind([51, 99], A.YELLOW);  // 3
-  bind([52, 100], A.BLUE);   // 4
+  bind([82], A.RED);         // R
+  bind([71], A.GREEN);       // G
+  bind([89], A.YELLOW);      // Y
+  bind([68], A.BLUE);        // D (wie Debug)
 
   return {
     A: A,

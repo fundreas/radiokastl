@@ -46,6 +46,9 @@ CORS- und Mixed-Content-Verhalten entspricht erst unter HTTPS (GitHub Pages) dem
 | ▲ ▼ | Pfeiltasten | Fokus bewegen |
 | ◀ ▶ | Pfeiltasten | Zwischen Liste und Aktionsknöpfen wechseln |
 | OK | Enter | Sender abspielen (gleicher Sender: Pause/Fortsetzen), Knopf auslösen |
+| 2 / 8 | 2 / 8 (Ziffernreihe oder Nummernblock) | wie ▲ / ▼ |
+| 4 / 6 | 4 / 6 (Ziffernreihe oder Nummernblock) | wie ◀ / ▶ |
+| 5 | 5 (Ziffernreihe oder Nummernblock) | wie OK |
 | Zurück | Backspace / Esc | Overlay schließen; im Hauptscreen Beenden-Dialog |
 | Play | P | Abspielen |
 | Pause | Leertaste | Pausieren (Fortsetzen lädt neu → wieder live) |
@@ -53,12 +56,15 @@ CORS- und Mixed-Content-Verhalten entspricht erst unter HTTPS (GitHub Pages) dem
 | Stop | S | Stoppen und Stream freigeben |
 | Vorspulen / Zurückspulen | N / B | Nächster / vorheriger Sender |
 | Kanal + / − | Bild auf / Bild ab | Nächster / vorheriger Sender |
-| Rot | 1 | Sender entfernen (mit Bestätigung) |
-| Grün | 2 | Sendersuche öffnen/schließen |
-| Gelb | 3 | Sender verschieben (▲▼, dann OK/Gelb) |
-| Blau | 4 | Debug-Overlay ein/aus |
+| Rot | R | Sender entfernen (mit Bestätigung) |
+| Grün | G | Sendersuche öffnen/schließen |
+| Gelb | Y | Sender verschieben (▲▼, dann OK/Gelb) |
+| Blau | D | Debug-Overlay ein/aus |
 | 9 (bei offenem Debug) | 9 | Autoplay beim Start an/aus |
 | 0 (bei offenem Debug) | 0 | Liste und Einstellungen zurücksetzen |
+
+Die Ziffern 2/4/6/8/5 sind ein Steuerkreuz wie auf dem Ziffernblock; 1, 3 und 7 haben keine Funktion, 9 und 0 nur bei offenem Debug-Overlay (siehe oben).
+Ziffern tippen nichts ins Suchfeld, dafür gibt es die Bildschirmtastatur.
 
 **Suche:** Land/Genre mit OK öffnen (◀ ▶ blättert 10 Einträge). Name über die Bildschirmtastatur, die Suche startet automatisch nach kurzer Pause oder mit „Suchen“.
 In der Trefferliste: OK = Probehören, ▶ dann OK = Hinzufügen. Bereits vorhandene Sender sind mit „In der Liste“ markiert.
@@ -117,6 +123,13 @@ Vor jedem Test: Version erhöhen, pushen, Seite am TV neu laden, Versionsnummer 
 - [ ] Ö3/FM4 über die Suche hinzugefügt (z. B. „Ö3 | HQ“): Titel erscheint ebenfalls
 - [ ] ORF-API nicht erreichbar (z. B. Router-Sperre für `audioapi.orf.at`): Wiedergabe läuft weiter, Zeile bleibt leer, kein Toast
 - [ ] Systemanzeige/MediaSession (falls der TV sie zeigt): Titel statt nur Sendername
+
+### Phase 8 – Zifferntasten als Steuerkreuz
+- [ ] Ziffern 2, 4, 6, 8 und 5 drücken, gemessene Codes im Debug-Overlay (Blau, Abschnitt „Tasten“) ablesen und in `docs/tv-findings.md` (Zeile „Ziffern 0–9“) eintragen; bei Abweichung `js/keys.js` korrigieren
+- [ ] Hauptscreen nur mit 2/4/6/8/5: Fokus in der Liste und zu den Aktionsknöpfen bewegen, Sender abspielen
+- [ ] Suche (Grün) nur mit 2/4/6/8/5: Land/Genre wählen, Namen über die Bildschirmtastatur tippen, Treffer probehören und hinzufügen
+- [ ] Dialog (Rot → Bestätigung) und Verschieben-Modus (Gelb) mit 2/4/6/8/5 bedienen
+- [ ] 1, 3, 7, 9 und 0 lösen bei geschlossenem Debug-Overlay nichts aus; der TV startet bei Ziffern keine Kanaleingabe oder andere Systemaktion
 
 ## Projektstruktur
 

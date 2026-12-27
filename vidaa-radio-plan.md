@@ -116,6 +116,9 @@ Tastencodes laut offizieller VIDAA-Web-App-Doku, Abfrage über `document.addEven
 | Hoch / Runter | 38 / 40 | Fokus in Liste bewegen | Pfeiltasten |
 | Links / Rechts | 37 / 39 | Zwischen Bereichen wechseln (Liste, Aktionen) | Pfeiltasten |
 | OK / Enter | 13 | Fokussierten Sender abspielen bzw. Aktion ausführen | Enter |
+| 2 / 8 | 50 / 56 | Wie Hoch / Runter (Ziffern als Steuerkreuz, Abschnitt 16) | 2 / 8 (Nummernblock 98 / 104) |
+| 4 / 6 | 52 / 54 | Wie Links / Rechts | 4 / 6 (Nummernblock 100 / 102) |
+| 5 | 53 | Wie OK | 5 (Nummernblock 101) |
 | Zurück | 8 | Overlay schließen; auf dem Hauptscreen: Beenden-Dialog, dann `window.close()` | Backspace / Esc |
 | Play | 415 | Abspielen (letzter oder fokussierter Sender) | P |
 | Pause | 19 | Pausieren | Leertaste |
@@ -123,13 +126,14 @@ Tastencodes laut offizieller VIDAA-Web-App-Doku, Abfrage über `document.addEven
 | Stop | 413 | Stoppen und Stream freigeben | S |
 | Vorspulen / Zurückspulen | 417 / 412 | Nächster / vorheriger Sender | N / B |
 | Kanal + / − | 427 / 428 | Nächster / vorheriger Sender (laut Doku experimentell) | Bild auf / ab |
-| Rot | 403 | Fokussierten Sender entfernen (mit Bestätigung) | 1 |
-| Grün | 404 | Sendersuche öffnen | 2 |
-| Gelb | 405 | Sender in der Liste verschieben | 3 |
-| Blau | 406 | Debug-Overlay ein/aus | 4 |
+| Rot | 403 | Fokussierten Sender entfernen (mit Bestätigung) | R |
+| Grün | 404 | Sendersuche öffnen | G |
+| Gelb | 405 | Sender in der Liste verschieben | Y |
+| Blau | 406 | Debug-Overlay ein/aus | D |
 
 Hinweise:
 
+- Die Ziffern 0, 1, 3, 7 und 9 haben keine Funktion (außer den Debug-Zusatztasten 9/0 bei offenem Debug-Overlay). Die Ziffern-Codes sind am TV noch nicht gemessen.
 - Die Exit-Taste wird vom System abgefangen und kommt nie in der App an. Lautstärke regelt der TV selbst.
 - Die tatsächlichen Codes der Fernbedienung in Phase 0 mitloggen und die Tabelle korrigieren. Alle Codes zentral in `js/keys.js`.
 - Eigener Fokus-Manager (Index pro Screen, CSS-Klasse `.focused`), nicht auf Tab-Fokus des Browsers verlassen.
@@ -257,6 +261,10 @@ Fertig, wenn: Ein Sender aus einem anderen Land per Fernbedienung gefunden, prob
 
 Details, Messergebnisse und Schritte stehen in Abschnitt 15.
 
+### Phase 8: Zifferntasten als Steuerkreuz (optional)
+
+Details und Schritte stehen in Abschnitt 16.
+
 ## 12. Entwicklung und Test
 
 - Lokal: `python3 -m http.server 8080`, Chrome-Fenster auf 1280×720, Bedienung über die PC-Tasten aus Abschnitt 7.
@@ -347,3 +355,53 @@ Betrifft Kronehit, Antenne Wien und beliebige Sender aus der Suche. Erst beginne
 - Offene Punkte, zuerst in `spike.html` am TV klären: Unterstützt die Engine `ReadableStream` auf `fetch`-Antworten und `AbortController`? Stört die zweite Verbindung die Wiedergabe? Zählt der Sender sie als zweiten Hörer?
 - Server ohne passende CORS-Header (wie ORF) scheitern am Preflight; das muss still bleiben.
 - Antenne Wien bietet zusätzlich einen WebSocket für Titel-Updates (`X-Websocket-Url` in den Stream-Antwort-Headern), der an die Stream-Sitzung gebunden und damit ebenfalls nur über `fetch` erreichbar ist.
+
+## 16. Zifferntasten als Steuerkreuz (Phase 8)
+
+Ziel: Die Zifferntasten der Fernbedienung steuern zusätzlich zu den Pfeiltasten und OK, angeordnet wie ein Steuerkreuz auf dem Ziffernblock. Pfeiltasten und OK bleiben unverändert.
+
+### 16.1 Belegung
+
+| Taste | Aktion | keyCode Ziffernreihe | keyCode Nummernblock (PC) |
+|---|---|---|---|
+| 2 | Hoch (`UP`) | 50 | 98 |
+| 4 | Links (`LEFT`) | 52 | 100 |
+| 6 | Rechts (`RIGHT`) | 54 | 102 |
+| 8 | Runter (`DOWN`) | 56 | 104 |
+| 5 | OK (`OK`) | 53 | 101 |
+
+- Die Tasten 0, 1, 3, 7 und 9 bleiben ohne Funktion.
+- Die Codes 48–57 für die Ziffern der Fernbedienung stammen aus der VIDAA-Doku und sind **am TV noch nicht gemessen** (`docs/tv-findings.md`, Zeile „Ziffern 0–9“ ist leer). Ob der TV-Browser Ziffern überhaupt an die Seite durchreicht, ist offen.
+- Die Belegung gilt überall, wo Pfeiltasten und OK gelten: Hauptscreen, Suche mit Bildschirmtastatur, Dialoge, Verschieben-Modus. Sie entsteht allein durch die Zuordnung in `js/keys.js`; die Screens bekommen weiterhin nur Aktionen (`UP`, `OK`, …) und müssen nicht geändert werden.
+- Folge für die Suche: Eine Ziffer auf der Fernbedienung tippt keine Ziffer ins Suchfeld. Ziffern werden wie bisher über die Bildschirmtastatur eingegeben.
+
+### 16.2 Konflikt: PC-Tasten für die Farbtasten
+
+Am PC liegen die Farbtasten derzeit auf 1–4 (`js/keys.js`: Rot 49/97, Grün 50/98, Gelb 51/99, Blau 52/100). 2 und 4 kollidieren mit der neuen Belegung. Die PC-Ersatztasten ziehen deshalb auf Buchstaben um; die echten Farbtasten der Fernbedienung (403–406) bleiben, wie sie sind.
+
+| Farbtaste | PC bisher | PC neu | keyCode |
+|---|---|---|---|
+| Rot | 1 | R | 82 |
+| Grün | 2 | G | 71 |
+| Gelb | 3 | Y | 89 |
+| Blau | 4 | D (wie Debug) | 68 |
+
+`B` ist bereits „vorheriger Sender“ und steht deshalb für Blau nicht zur Verfügung.
+
+### 16.3 Schritte
+
+- [x] `js/keys.js`: Ziffern laut 16.1 im Block „Fernbedienung“ binden (beide Codes je Ziffer). Im Block „PC-Tastatur“ die Bindungen 1–4 entfernen und R/G/Y/D laut 16.2 binden. Vorher prüfen, dass keiner der neuen Codes schon belegt ist. Codes stehen weiterhin ausschließlich in `js/keys.js`.
+- [x] Prüfen, dass kein Screen und kein Overlay rohe `keyCode`-Werte für Ziffern auswertet (Stand heute: nur `js/app.js` ruft `RK.keys.actionFor` auf, `js/debug.js` loggt).
+- [x] Tastentabellen anpassen: Abschnitt 7 dieses Plans (neue Zeilen für 2/4/6/8/5, Spalte „Tastatur am PC“ für die Farbtasten) und die Tabelle „Bedienung“ in `README.md`.
+- [x] `spike.html` nur anfassen, wenn die Testseite die Ziffern nicht schon mitloggt. (Nicht nötig: die Testseite loggt jeden `keydown` mit `keyCode`.)
+- [x] Manuelle TV-Checkliste in `README.md` ergänzen: Ziffern 2/4/6/8/5 drücken, gemessene Codes in `docs/tv-findings.md` eintragen, Navigation in Hauptscreen, Suche und Dialog prüfen.
+- [x] Version erhöhen (`./bump-version.sh`).
+
+Fertig, wenn: Am PC lässt sich die ganze App nur mit 2/4/6/8/5 (Ziffernreihe und Nummernblock) bedienen, R/G/Y/D lösen die Farbtasten aus, und 1/3 lösen nichts mehr aus. Am TV gilt dasselbe für die Zifferntasten der Fernbedienung; weichen die gemessenen Codes ab, werden sie in `js/keys.js` und `docs/tv-findings.md` korrigiert.
+
+### 16.4 Risiko
+
+| Risiko | Auswirkung | Gegenmaßnahme |
+|---|---|---|
+| TV reicht Ziffern nicht an die Seite durch oder sendet andere Codes | Zifferntasten ohne Funktion | Pfeiltasten und OK bleiben der Hauptweg; Codes im Debug-Overlay (Blau) ablesen und nachtragen |
+| TV-Browser belegt Ziffern selbst (z. B. Kanaleingabe) | Unerwünschte Systemaktion | `preventDefault()` greift bereits für alle zugeordneten Tasten; am TV prüfen |
