@@ -119,11 +119,12 @@ RK.debug = (function () {
     panel.appendChild(head);
     panel.appendChild(section("Info", info, "dbg-info"));
     panel.appendChild(section("Fehler", logs.err.slice().reverse()));
+    // Weit oben, weil das Overlay unten abschneidet (kein Scrollen am TV)
+    panel.appendChild(section("Titel (ORF)", logs.title.slice(-2).reverse()));
     panel.appendChild(section("Tasten", logs.key.slice(-5).reverse()));
     panel.appendChild(section("Audio", logs.audio.slice(-8).reverse()));
     panel.appendChild(section("Lifecycle (gespeichert)", life));
     panel.appendChild(section("API", logs.api.slice(-4).reverse()));
-    panel.appendChild(section("Titel (ORF)", logs.title.slice(-4).reverse()));
   }
 
   let tick = null;
