@@ -7,7 +7,7 @@ window.RK = RK;
 
 RK.debug = (function () {
   const cfg = RK.config;
-  const logs = { key: [], audio: [], api: [], err: [] };
+  const logs = { key: [], audio: [], api: [], title: [], err: [] };
   let visible = false;
   let panel = null;
   let renderTimer = null;
@@ -103,6 +103,8 @@ RK.debug = (function () {
       "Audio: readyState=" + a.readyState + " networkState=" + a.networkState +
         " t=" + (a.currentTime || 0).toFixed(1) + (a.error ? " error=" + a.error.code : ""),
       "Stream: " + (a.getAttribute("src") || "–"),
+      "Titel: " + (RK.nowPlaying && RK.nowPlaying.source() ?
+        "ORF " + RK.nowPlaying.source() + " · " + (RK.nowPlaying.text() || "(leer)") : "–"),
       "Autoplay beim Start: " + (settings.autoplayOnStart ? "an" : "aus") +
         " · mediaSession: " + (navigator.mediaSession ? "ja" : "nein"),
       "Debug-Tasten: 9 = Autoplay an/aus · 0 = Liste zurücksetzen"
@@ -121,6 +123,7 @@ RK.debug = (function () {
     panel.appendChild(section("Audio", logs.audio.slice(-8).reverse()));
     panel.appendChild(section("Lifecycle (gespeichert)", life));
     panel.appendChild(section("API", logs.api.slice(-4).reverse()));
+    panel.appendChild(section("Titel (ORF)", logs.title.slice(-4).reverse()));
   }
 
   let tick = null;

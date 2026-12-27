@@ -162,6 +162,7 @@ RK.main = (function () {
     const s = p.station;
     const logoBox = document.getElementById("now-logo");
     const nameEl = document.getElementById("now-name");
+    const titleEl = document.getElementById("now-title");
     const metaEl = document.getElementById("now-meta");
     const statusEl = document.getElementById("now-status");
     const detailEl = document.getElementById("now-detail");
@@ -181,6 +182,7 @@ RK.main = (function () {
     }
 
     nameEl.textContent = s ? s.name : "Kein Sender aktiv";
+    titleEl.textContent = s ? RK.nowPlaying.text() : "";
     metaEl.textContent = s ? RK.ui.meta(s) : "";
     let state = p.state;
     statusEl.textContent = STATUS_TEXT[state] || state;

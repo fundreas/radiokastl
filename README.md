@@ -70,6 +70,8 @@ Alles ist zusätzlich per Mauszeiger klickbar (falls die Fernbedienung im TV-Bro
 `data/stations.default.json` enthält die vorbelegten Sender. Neue Einträge (neue `id`) erscheinen beim nächsten Start automatisch in der Liste,
 außer der Nutzer hat sie am TV gelöscht. Geänderte Stream-URLs oder Logos bestehender Default-Sender werden übernommen.
 Nur HTTPS, nur direkte MP3/AAC-Streams (kein HLS, keine `.m3u`/`.pls`).
+Optional `"nowPlaying": { "type": "orf", "station": "oe3" }` für die Titelanzeige; erlaubt sind nur die in `js/config.js`
+(`NOWPLAYING_ORF_STATIONS`) freigeschalteten ORF-Codes.
 
 ## Manuelle TV-Checkliste
 
@@ -106,6 +108,16 @@ Vor jedem Test: Version erhöhen, pushen, Seite am TV neu laden, Versionsnummer 
 - [ ] Blau zeigt Debug-Overlay mit Tasten, Audio-Events, Lifecycle
 - [ ] Nach 2 Minuten ohne Taste dunkelt die Anzeige ab, nächster Tastendruck weckt auf
 
+### Phase 7 – Titelanzeige (Ö3, FM4)
+- [ ] Ö3 und FM4: unter dem Sendernamen erscheint innerhalb weniger Sekunden „Interpret – Titel“, in Moderation/Nachrichten der Sendungstitel
+- [ ] Der Titel wechselt mit dem Lied (spätestens nach rund 30 s); lange Titel enden mit „…“ in einer Zeile
+- [ ] Kronehit und Antenne Wien: keine Titelzeile, kein Platzhalter, keine Meldung
+- [ ] Pause, Stopp und Senderwechsel leeren die Zeile sofort
+- [ ] Debug-Overlay (Blau): Zeile „Titel“ zeigt Quelle und Text, Abschnitt „Titel (ORF)“ zeigt Abrufe/Fehler
+- [ ] Ö3/FM4 über die Suche hinzugefügt (z. B. „Ö3 | HQ“): Titel erscheint ebenfalls
+- [ ] ORF-API nicht erreichbar (z. B. Router-Sperre für `audioapi.orf.at`): Wiedergabe läuft weiter, Zeile bleibt leer, kein Toast
+- [ ] Systemanzeige/MediaSession (falls der TV sie zeigt): Titel statt nur Sendername
+
 ## Projektstruktur
 
 ```
@@ -117,6 +129,7 @@ js/keys.js            Tastencodes → Aktionen
 js/storage.js         localStorage
 js/player.js          <audio>, Zustände, Retry, MediaSession
 js/api.js             Radio Browser
+js/nowplaying.js      Titelanzeige (ORF-Audio-API für Ö3/FM4)
 js/focus.js           Fokus-Manager
 js/ui-dialog.js       Dialoge, Auswahlliste, Toast, Logo-Kachel
 js/ui-main.js         Hauptscreen

@@ -268,6 +268,18 @@ body.loading #app { opacity: 0; }
   -webkit-box-orient: vertical;
 }
 
+/* Laufender Titel: eine Zeile, lange Titel mit Auslassungspunkten; leer = ausgeblendet */
+.now-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 1vh;
+}
+.now-title:empty { display: none; }
+
 .now-meta { font-size: 0.9rem; color: var(--muted); }
 
 .now-status {

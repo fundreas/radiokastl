@@ -25,8 +25,9 @@ Vollständiger Plan: `vidaa-radio-plan.md`. Messergebnisse vom echten TV: `docs/
 2. **Nur HTTPS-Streams.** Suche mit `is_https=true` und zusätzlich prüfen, dass `url_resolved` mit `https://` beginnt.
 3. **Nur direkte MP3- oder AAC-Streams.** Kein HLS (`.m3u8`), keine Playlist-Dateien (`.m3u`, `.pls`) als `src`.
 4. **Einzige API: Radio Browser** (`*.api.radio-browser.info`), nur einfache GET-Requests **ohne eigene Header** (kein Preflight, auch kein `User-Agent`).
+   **Zusätzlich erlaubt:** Titeldaten von `audioapi.orf.at` bzw. den dort verlinkten ORF-Hosts, nur einfache GET-Requests ohne eigene Header.
 5. Senderlogos nur per `<img>`, nur HTTPS, bei Ladefehler Kachel mit Anfangsbuchstaben.
-6. Keine Titelanzeige aus dem Stream (ICY-Metadaten sind ohne `fetch` nicht lesbar).
+6. Keine Titelanzeige aus dem Stream (ICY-Metadaten sind ohne `fetch` nicht lesbar). Titel aus einer Sender-API nach Regel 4 (ORF) sind erlaubt, aus dem Stream nicht.
 7. **Kein CORS-Proxy, kein Drittservice als Umweg** – auch nicht „nur zum Testen“.
 
 Fällt ein Sender durch eine dieser Regeln, wird er in der Suche nicht angezeigt bzw. beim Abspielen als „nicht abspielbar“ markiert.
@@ -41,6 +42,7 @@ js/keys.js            Tastencodes → Aktionen
 js/storage.js         localStorage (Sender, gelöschte IDs, letzter Sender, Einstellungen, Lifecycle-Log)
 js/player.js          <audio>, Zustände, Retry 2/5/10 s, MediaSession
 js/api.js             Radio Browser: Serverwahl, Fallback, Timeout, Filter
+js/nowplaying.js      Titelanzeige: ORF-Audio-API für Ö3/FM4, nur solange der Sender spielt
 js/focus.js           Layer-Stack für Tasten, .focused, Scrollen
 js/ui-dialog.js       RK.ui: Logo-Kachel, Toast, Bestätigungsdialog, Auswahlliste
 js/ui-main.js         Hauptscreen

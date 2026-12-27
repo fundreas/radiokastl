@@ -5,7 +5,7 @@ var RK = window.RK || {};
 window.RK = RK;
 
 RK.config = {
-  VERSION: "1.0.0",
+  VERSION: "1.0.1",
 
   DEFAULT_STATIONS_URL: "data/stations.default.json",
 
@@ -17,6 +17,12 @@ RK.config = {
   ALLOWED_CODECS: ["MP3", "AAC", "AAC+"],
   DEFAULT_COUNTRY: "AT",
   SEARCH_DEBOUNCE_MS: 1200,
+
+  // Titelanzeige (Abschnitt 15 im Plan): nur ORF-Audio-API, nur gemessene Sendercodes
+  NOWPLAYING_ORF_URL: "https://audioapi.orf.at/{station}/api/json/current/live",
+  NOWPLAYING_ORF_STATIONS: ["oe3", "fm4"],
+  NOWPLAYING_POLL_MS: 30000,
+  NOWPLAYING_TICK_MS: 5000,
 
   CONNECT_TIMEOUT_MS: 10000,
   STALL_TIMEOUT_MS: 10000,

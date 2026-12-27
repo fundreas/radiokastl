@@ -22,8 +22,9 @@ RK.api = (function () {
     return arr;
   }
 
-  // fetch mit Timeout; AbortController nur, falls vorhanden
-  function fetchJson(url, timeoutMs) {
+  // fetch mit Timeout; AbortController nur, falls vorhanden.
+  // onHeaders (optional) bekommt die Antwort-Header, bevor das JSON gelesen wird.
+  function fetchJson(url, timeoutMs, onHeaders) {
     let controller = null;
     const opts = { method: "GET", credentials: "omit" };
     if (typeof window.AbortController === "function") {
@@ -39,6 +40,7 @@ RK.api = (function () {
     });
     const req = fetch(url, opts).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
+      if (onHeaders) onHeaders(res.headers);
       return res.json();
     });
     return Promise.race([req, timeout]).then(function (data) {
@@ -192,6 +194,7 @@ RK.api = (function () {
     countries: countries,
     tags: tags,
     countClick: countClick,
+    fetchJson: fetchJson,
     currentServer: function () { return servers ? servers[0] : "(noch keiner)"; }
   };
 })();

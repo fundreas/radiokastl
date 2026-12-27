@@ -8,6 +8,7 @@
     "country": "AT",
     "tags": ["pop", "news"],
     "logo": "https://tubestatic.orf.at/mojo/1_3/storyserver//tube/common/images/apple-icons/oe3.png",
+    "nowPlaying": { "type": "orf", "station": "oe3" },
     "source": "default"
   },
   {
@@ -41,6 +42,7 @@
     "country": "AT",
     "tags": ["alternative", "electronic"],
     "logo": "https://tubestatic.orf.at/mojo/1_3/storyserver//tube/fm4/images/touch-icon-iphone-retina.png",
+    "nowPlaying": { "type": "orf", "station": "fm4" },
     "source": "default"
   }
 ]

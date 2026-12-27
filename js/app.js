@@ -264,6 +264,12 @@ RK.app = (function () {
     document.getElementById("version").textContent = "v" + cfg.VERSION;
 
     RK.player.init(document.getElementById("audio"));
+    // Vor dem UI-Listener, damit ein veralteter Titel schon geleert ist
+    RK.nowPlaying.init();
+    RK.nowPlaying.onChange(function () {
+      RK.main.renderNow();
+      RK.player.updateMediaSession();
+    });
     RK.player.onChange(function () {
       RK.main.updateCurrent();
       RK.main.renderNow();

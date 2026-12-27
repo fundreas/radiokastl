@@ -39,9 +39,17 @@ RK.storage = (function () {
     try { window.localStorage.removeItem(key); } catch (e) { available = false; }
   }
 
+  // Titelquelle nur übernehmen, wenn sie bekannt und freigeschaltet ist
+  function slimNowPlaying(np) {
+    if (!np || np.type !== "orf") return null;
+    const code = String(np.station || "");
+    if (RK.config.NOWPLAYING_ORF_STATIONS.indexOf(code) === -1) return null;
+    return { type: "orf", station: code };
+  }
+
   // Nur die Felder aus dem Datenmodell übernehmen
   function slim(s) {
-    return {
+    const out = {
       id: String(s.id),
       name: String(s.name || "").trim(),
       streamUrl: String(s.streamUrl || ""),
@@ -52,6 +60,9 @@ RK.storage = (function () {
       logo: s.logo ? String(s.logo) : "",
       source: s.source === "radiobrowser" ? "radiobrowser" : "default"
     };
+    const np = slimNowPlaying(s.nowPlaying);
+    if (np) out.nowPlaying = np;
+    return out;
   }
 
   function isValid(s) {
@@ -81,6 +92,11 @@ RK.storage = (function () {
           ["name", "streamUrl", "codec", "bitrate", "logo"].forEach(function (f) {
             if (own[f] !== d[f]) { own[f] = d[f]; changed = true; }
           });
+          if (JSON.stringify(own.nowPlaying || null) !== JSON.stringify(d.nowPlaying || null)) {
+            if (d.nowPlaying) own.nowPlaying = d.nowPlaying;
+            else delete own.nowPlaying;
+            changed = true;
+          }
         }
       } else if (deleted.indexOf(d.id) === -1) {
         list.push(d);

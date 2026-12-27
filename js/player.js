@@ -198,7 +198,10 @@ RK.player = (function () {
     if (!ms) return;
     try {
       if (P.station && typeof window.MediaMetadata === "function") {
-        const meta = { title: P.station.name, artist: "Radiokastl", album: "" };
+        const song = RK.nowPlaying ? RK.nowPlaying.text() : "";
+        const meta = song ?
+          { title: song, artist: P.station.name, album: "Radiokastl" } :
+          { title: P.station.name, artist: "Radiokastl", album: "" };
         if (P.station.logo && /^https:/i.test(P.station.logo)) {
           meta.artwork = [{ src: P.station.logo, sizes: "512x512" }];
         }
@@ -271,7 +274,8 @@ RK.player = (function () {
     },
 
     isActive: isActive,
-    unplayableReason: unplayableReason
+    unplayableReason: unplayableReason,
+    updateMediaSession: updateMediaSession
   };
 
   return api;
