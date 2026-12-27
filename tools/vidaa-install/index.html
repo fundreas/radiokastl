@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Radiokastl – Installer</title>
+<style>
+  html { font-size: 3.4vh; }
+  body { margin: 0; padding: 4vh 5vw; background: #14161a; color: #f2f2f2; font-family: sans-serif; }
+  h1 { margin: 0 0 1vh 0; font-size: 1.5rem; }
+  h2 { margin: 1vh 0 1vh 0; font-size: 1rem; color: #aab; font-weight: normal; }
+  .btn { display: inline-block; margin: 0 1.2vw 1.5vh 0; padding: 2vh 2.4vw; background: #2c6fbb; color: #fff;
+         font-size: 1.1rem; border-radius: 1vh; cursor: pointer; }
+  .btn.warn { background: #8a3b3b; }
+  .btn.plain { background: #444a55; }
+  pre { margin: 1vh 0 0 0; padding: 2vh 2vw; background: #22262d; white-space: pre-wrap; word-wrap: break-word;
+        font-size: 0.9rem; min-height: 30vh; }
+  p { margin: 0 0 1vh 0; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1>Radiokastl · Installer</h1>
+<p id="target"></p>
+<h2>Weg B: direkt in die App-Liste des TVs schreiben</h2>
+<div>
+  <div class="btn plain" id="b-test">1 · TV prüfen</div>
+  <div class="btn plain" id="b-read">2 · App-Liste lesen</div>
+  <div class="btn" id="b-reg-add">3 · In App-Liste eintragen</div>
+  <div class="btn warn" id="b-reg-del">Aus App-Liste entfernen</div>
+</div>
+<h2>Weg A: Installationsfunktion (meldet Erfolg, Kachel erscheint auf neuer Firmware oft nicht)</h2>
+<div>
+  <div class="btn plain" id="b-install">Installieren</div>
+  <div class="btn warn" id="b-uninstall">Deinstallieren</div>
+</div>
+<pre id="out">Bereit.</pre>
+<script>
+// ES5, ohne Abhängigkeiten. Die Hisense-Funktionen gibt es nur, wenn die Seite
+// am TV unter vidaahub.com geöffnet ist.
+(function () {
+  "use strict";
+  var APP_NAME = "Radiokastl";
+  var LEGACY_ID = APP_NAME + "debug";   // Kennung für Weg A
+  var REG_ID = "radiokastl";            // Kennung für Weg B
+  var APP_URL = "https://fundreas.github.io/radiokastl/";
+  var ICON_URL = "https://fundreas.github.io/radiokastl/assets/icon-192.png";
+  var APPINFO_PATH = "websdk/Appinfo.json";
+  var APPINFO_MODE = 6;
+
+  var lines = [];
+  var lastRaw = null;   // zuletzt gelesene App-Liste (Rohtext), dient als Sicherung
+
+  function log(msg) {
+    lines.unshift(msg);
+    document.getElementById("out").textContent = lines.join("\n");
+  }
+  function has(name) { return typeof window[name] === "function"; }
+  function call(name) {
+    try { return has(name) ? String(window[name]()) : "(fehlt)"; }
+    catch (e) { return "Fehler: " + e.message; }
+  }
+
+  document.getElementById("target").textContent = "Ziel: " + APP_URL + " · Seite: " + location.href;
+  window.onerror = function (msg, src, line) { log("FEHLER: " + msg + " @" + line); };
+
+  // ---------- Datei-Zugriff des TVs (zwei bekannte Varianten) ----------
+  function fileApi() {
+    if (has("HiUtils_createRequest")) return "HiUtils_createRequest";
+    if (has("Hisense_FileRead") && has("Hisense_FileWrite")) return "Hisense_FileRead/Write";
+    return null;
+  }
+  function readRaw() {
+    if (has("HiUtils_createRequest")) {
+      var res = window.HiUtils_createRequest("fileRead", { path: APPINFO_PATH, mode: APPINFO_MODE });
+      if (!res || !res.ret) return null;
+      return String(res.msg);
+    }
+    if (has("Hisense_FileRead")) {
+      var s = window.Hisense_FileRead(APPINFO_PATH, APPINFO_MODE);
+      return (s === null || s === undefined) ? null : String(s);
+    }
+    return null;
+  }
+  var lastWriteDetail = "";
+  // Probiert mehrere bekannte Schreib-Varianten. Gibt true zurück, sobald eine
+  // Variante ein Erfolgssignal liefert UND das Gegenlesen den Eintrag zeigt.
+  function writeRaw(text) {
+    lastWriteDetail = "";
+    var tries = [];
+    if (has("HiUtils_createRequest")) {
+      tries.push(["HiUtils fileWrite mode6 writedata", function () {
+        return window.HiUtils_createRequest("fileWrite", { path: APPINFO_PATH, mode: APPINFO_MODE, writedata: text });
+      }]);
+      tries.push(["HiUtils fileWrite mode6 data", function () {
+        return window.HiUtils_createRequest("fileWrite", { path: APPINFO_PATH, mode: APPINFO_MODE, data: text });
+      }]);
+      tries.push(["HiUtils writeFile mode6 writedata", function () {
+        return window.HiUtils_createRequest("writeFile", { path: APPINFO_PATH, mode: APPINFO_MODE, writedata: text });
+      }]);
+    }
+    if (has("Hisense_FileWrite")) {
+      tries.push(["Hisense_FileWrite mode6", function () {
+        return window.Hisense_FileWrite(APPINFO_PATH, text, APPINFO_MODE);
+      }]);
+      tries.push(["Hisense_FileWrite mode0", function () {
+        return window.Hisense_FileWrite(APPINFO_PATH, text, 0);
+      }]);
+    }
+    if (!tries.length) { lastWriteDetail = "keine Schreib-Funktion vorhanden"; return false; }
+    for (var i = 0; i < tries.length; i++) {
+      var label = tries[i][0], ret;
+      try { ret = tries[i][1](); }
+      catch (e) { lastWriteDetail += label + " → Ausnahme: " + e.message + "\n"; continue; }
+      var okSignal = (ret && typeof ret === "object") ? !!ret.ret : (ret === undefined ? true : !!ret);
+      lastWriteDetail += label + " → " + JSON.stringify(ret) + (okSignal ? " (ok?)" : " (nein)") + "\n";
+      // Gegenlesen: hat der Schreibvorgang wirklich gegriffen?
+      var back = null;
+      try { back = parseList(readRaw()); } catch (e2) { back = null; }
+      if (back && findIndex(back) >= 0) { lastWriteDetail += "→ Eintrag nach " + label + " gefunden.\n"; return true; }
+    }
+    return false;
+  }
+  // Liefert die geparste Liste oder null. Nur gültig, wenn AppInfo ein Array ist.
+  function parseList(raw) {
+    if (!raw) return null;
+    try {
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object" || Object.prototype.toString.call(obj.AppInfo) !== "[object Array]") return null;
+      return obj;
+    } catch (e) { return null; }
+  }
+  function findIndex(obj) {
+    for (var i = 0; i < obj.AppInfo.length; i++) {
+      var a = obj.AppInfo[i];
+      if (a && (a.Id === REG_ID || a.URL === APP_URL)) return i;
+    }
+    return -1;
+  }
+  function sendBackup(raw) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open("POST", "/backup", true);
+      x.onload = function () { log("Sicherung am PC abgelegt (HTTP " + x.status + ")."); };
+      x.onerror = function () { log("Sicherung konnte nicht zum PC gesendet werden."); };
+      x.send(raw);
+    } catch (e) { log("Sicherung senden: " + e.message); }
+  }
+  function describe(obj) {
+    var names = [];
+    for (var i = 0; i < obj.AppInfo.length; i++) {
+      var a = obj.AppInfo[i] || {};
+      names.push(a.AppName || a.Title || a.Id || "?");
+    }
+    return names.join(", ");
+  }
+
+  // ---------- Knöpfe ----------
+  document.getElementById("b-test").onclick = function () {
+    log("Datei-Zugriff (für Weg B): " + (fileApi() || "nicht vorhanden"));
+    log("Hisense_installApp vorhanden: " + has("Hisense_installApp"));
+    log("Firmware: " + call("Hisense_GetFirmWareVersion") + " · OS: " + call("Hisense_GetOSVersion"));
+    log("Modell: " + call("Hisense_GetModelName") + " · Marke: " + call("Hisense_GetBrand") +
+      " · Land: " + call("Hisense_GetCountryCode"));
+    log("UA: " + navigator.userAgent);
+  };
+
+  document.getElementById("b-read").onclick = function () {
+    if (!fileApi()) { log("Kein Datei-Zugriff auf diesem TV – Weg B nicht möglich."); return; }
+    var raw;
+    try { raw = readRaw(); } catch (e) { log("Lesen fehlgeschlagen: " + e.message); return; }
+    var obj = parseList(raw);
+    if (!obj) {
+      log("App-Liste nicht lesbar oder unerwartetes Format. Anfang: " + String(raw).slice(0, 300));
+      return;
+    }
+    lastRaw = raw;
+    sendBackup(raw);
+    var idx = findIndex(obj);
+    log("Radiokastl in der Liste: " + (idx >= 0 ? "JA → " + JSON.stringify(obj.AppInfo[idx]) : "nein"));
+    log("Beispiel-Eintrag: " + JSON.stringify(obj.AppInfo[0] || null).slice(0, 500));
+    log("App-Liste gelesen: " + obj.AppInfo.length + " Einträge (" + raw.length + " Zeichen): " + describe(obj));
+  };
+
+  document.getElementById("b-reg-add").onclick = function () {
+    if (!lastRaw) { log("Zuerst „2 · App-Liste lesen“ drücken (legt die Sicherung an)."); return; }
+    var raw, obj;
+    try { raw = readRaw(); } catch (e) { log("Lesen fehlgeschlagen: " + e.message); return; }
+    obj = parseList(raw);
+    if (!obj) { log("App-Liste nicht lesbar – es wird nichts geschrieben."); return; }
+    var before = obj.AppInfo.length;
+    var entry = {
+      Id: REG_ID, AppName: APP_NAME, Title: APP_NAME,
+      URL: APP_URL, StartCommand: APP_URL,
+      IconURL: ICON_URL, Icon_96: ICON_URL, Image: ICON_URL, Thumb: ICON_URL,
+      Type: "Browser",
+      InstallTime: new Date().toISOString().split("T")[0],
+      RunTimes: 0, StoreType: "custom", PreInstall: false
+    };
+    var idx = findIndex(obj);
+    if (idx >= 0) obj.AppInfo[idx] = entry; else obj.AppInfo.push(entry);
+    var ok;
+    try { ok = writeRaw(JSON.stringify(obj)); } catch (e) { log("Schreiben fehlgeschlagen: " + e.message); return; }
+    if (lastWriteDetail) log("Schreib-Versuche:\n" + lastWriteDetail);
+    if (!ok) {
+      // Keine Variante hat gegriffen. Prüfen, ob die Liste noch unversehrt ist.
+      var now = null;
+      try { now = parseList(readRaw()); } catch (e2) { now = null; }
+      if (!now) {
+        log("Liste nach den Versuchen nicht mehr lesbar – schreibe Originalstand zurück.");
+        try { writeRaw(raw); } catch (e3) { log("Zurückschreiben fehlgeschlagen: " + e3.message); }
+      } else {
+        log("Schreiben vom TV abgelehnt. Liste unverändert (" + now.AppInfo.length + " Einträge).");
+      }
+      return;
+    }
+    log("Eingetragen und gegengeprüft: " + before + " → " + (before + 1) +
+      " Einträge. DNS zurückstellen, TV 10 s vom Strom nehmen, neu starten.");
+  };
+
+  document.getElementById("b-reg-del").onclick = function () {
+    if (!fileApi()) { log("Kein Datei-Zugriff auf diesem TV."); return; }
+    var raw, obj;
+    try { raw = readRaw(); } catch (e) { log("Lesen fehlgeschlagen: " + e.message); return; }
+    obj = parseList(raw);
+    if (!obj) { log("App-Liste nicht lesbar – es wird nichts geschrieben."); return; }
+    var idx = findIndex(obj);
+    if (idx < 0) { log("Radiokastl steht nicht in der App-Liste."); return; }
+    sendBackup(raw);
+    obj.AppInfo.splice(idx, 1);
+    try {
+      if (writeRaw(JSON.stringify(obj))) log("Aus App-Liste entfernt (" + obj.AppInfo.length + " Einträge). TV neu starten.");
+      else log("Schreiben vom TV abgelehnt.");
+    } catch (e2) { log("Schreiben fehlgeschlagen: " + e2.message); }
+  };
+
+  document.getElementById("b-install").onclick = function () {
+    if (!has("Hisense_installApp")) { log("Hisense_installApp fehlt – Installation nicht möglich."); return; }
+    try {
+      window.Hisense_installApp(LEGACY_ID, APP_NAME, ICON_URL, ICON_URL, ICON_URL, APP_URL, "store", function (status) {
+        // status "wahr" bedeutet Fehler
+        if (status) log("Weg A: Installation fehlgeschlagen (Status " + status + ").");
+        else log("Weg A: Installiert (Status " + status + "). DNS zurückstellen und TV neu starten.");
+      });
+    } catch (e) { log("Weg A abgebrochen: " + e.message); }
+  };
+
+  document.getElementById("b-uninstall").onclick = function () {
+    if (!has("Hisense_uninstallApp")) { log("Hisense_uninstallApp fehlt."); return; }
+    try {
+      window.Hisense_uninstallApp(LEGACY_ID, function (status) {
+        // hier bedeutet "wahr" Erfolg
+        if (status) log("Weg A: Deinstalliert (Status " + status + ").");
+        else log("Weg A: Deinstallation fehlgeschlagen (Status " + status + ").");
+      });
+    } catch (e) { log("Weg A abgebrochen: " + e.message); }
+  };
+})();
+</script>
+</body>
+</html>

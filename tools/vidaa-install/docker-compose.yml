@@ -1,0 +1,15 @@
+# Einmaliger Helfer, um Radiokastl als Kachel auf einem VIDAA-TV zu installieren.
+# Start:     ./start.sh   (setzt HOST_IP auf die LAN-Adresse dieses PCs)
+# Entfernen: HOST_IP=0.0.0.0 docker compose down --rmi local
+services:
+  vidaa-install:
+    build: .
+    environment:
+      HOST_IP: ${HOST_IP:?HOST_IP fehlt, bitte ./start.sh verwenden}
+      UPSTREAM_DNS: ${UPSTREAM_DNS:-1.1.1.1}
+    # Nur an die LAN-Adresse binden: Port 53 auf 127.0.0.53 gehört systemd-resolved.
+    ports:
+      - "${HOST_IP}:53:53/udp"
+      - "${HOST_IP}:53:53/tcp"
+      - "${HOST_IP}:80:80"
+      - "${HOST_IP}:443:443"
