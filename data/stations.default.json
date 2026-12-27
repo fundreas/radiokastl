@@ -1,0 +1,46 @@
+[
+  {
+    "id": "oe3",
+    "name": "Hitradio Ö3",
+    "streamUrl": "https://orf-live.ors-shoutcast.at/oe3-q2a",
+    "codec": "MP3",
+    "bitrate": 192,
+    "country": "AT",
+    "tags": ["pop", "news"],
+    "logo": "https://tubestatic.orf.at/mojo/1_3/storyserver//tube/common/images/apple-icons/oe3.png",
+    "source": "default"
+  },
+  {
+    "id": "kronehit",
+    "name": "Kronehit",
+    "streamUrl": "https://secureonair.krone.at/kronehit.mp3",
+    "codec": "MP3",
+    "bitrate": 128,
+    "country": "AT",
+    "tags": ["pop", "hits"],
+    "logo": "https://www.kronehit.at/static/base/img/apple-touch-icon.f5c3420c154b.png",
+    "source": "default"
+  },
+  {
+    "id": "antennewien",
+    "name": "Antenne Wien",
+    "streamUrl": "https://frontend.streamonkey.net/antwien-live",
+    "codec": "AAC",
+    "bitrate": 0,
+    "country": "AT",
+    "tags": ["pop"],
+    "logo": "https://www.antennewien.at/apple-touch-icon.png",
+    "source": "default"
+  },
+  {
+    "id": "fm4",
+    "name": "FM4",
+    "streamUrl": "https://orf-live.ors-shoutcast.at/fm4-q2a",
+    "codec": "MP3",
+    "bitrate": 192,
+    "country": "AT",
+    "tags": ["alternative", "electronic"],
+    "logo": "https://tubestatic.orf.at/mojo/1_3/storyserver//tube/fm4/images/touch-icon-iphone-retina.png",
+    "source": "default"
+  }
+]

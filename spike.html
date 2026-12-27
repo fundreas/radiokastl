@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radiokastl – Phase-0-Spike</title>
+  <!-- Testseite für Phase 0 am echten TV. Absichtlich ES5 und ohne externe
+       Dateien, damit sie auch auf sehr alten Engines läuft. Ergebnisse in
+       docs/tv-findings.md eintragen. -->
+  <style>
+    * { box-sizing: border-box; }
+    html { font-size: 3vh; }
+    body { margin: 0; background: #111; color: #eee; font-family: Arial, sans-serif; overflow: hidden; }
+    #wrap { position: absolute; top: 5vh; bottom: 5vh; left: 5vw; right: 5vw; display: flex; }
+    #left { width: 44%; overflow-y: auto; padding-right: 1.5vw; }
+    #right { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    h1 { font-size: 1.4rem; margin: 0 0 1vh; color: #ffb03b; }
+    h2 { font-size: 1rem; margin: 1.5vh 0 0.5vh; color: #ffb03b; }
+    .btn { display: inline-block; padding: 1vh 1vw; margin: 0 0.6vw 0.8vh 0; background: #2a2a2a; border: 0.3vh solid transparent; border-radius: 0.8vh; cursor: pointer; font-size: 1rem; }
+    .btn.focused { background: #ffb03b; color: #111; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-all; font-size: 0.85rem; line-height: 1.2; }
+    #info { color: #bbb; }
+    .box { background: #1c1c1c; border-radius: 0.8vh; padding: 1vh 1vw; margin-bottom: 1vh; overflow: hidden; }
+    #log { flex: 1; }
+    .ok { color: #5fd18b; } .bad { color: #ff6b5b; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <div id="left">
+    <h1>Radiokastl · Spike</h1>
+    <div class="box"><b>Letzte Taste:</b> <pre id="lastkey">–</pre></div>
+    <h2>Streams</h2>
+    <div id="streams"></div>
+    <h2>Tests</h2>
+    <div id="tests"></div>
+    <div class="box"><b>Lifecycle (gespeichert, auch frühere Starts):</b><pre id="life"></pre></div>
+  </div>
+  <div id="right">
+    <div class="box"><pre id="info"></pre></div>
+    <div class="box" id="log"><b>Log:</b><pre id="logtext"></pre></div>
+  </div>
+</div>
+<audio id="audio" preload="none"></audio>
+<script>
+(function () {
+  "use strict";
+  var STREAMS = [
+    { name: "Ö3 (MP3)", url: "https://orf-live.ors-shoutcast.at/oe3-q2a" },
+    { name: "FM4 (MP3)", url: "https://orf-live.ors-shoutcast.at/fm4-q2a" },
+    { name: "Kronehit (MP3)", url: "https://secureonair.krone.at/kronehit.mp3" },
+    { name: "Antenne Wien (AAC)", url: "https://frontend.streamonkey.net/antwien-live" },
+    { name: "HTTP-Test (Mixed Content)", url: "http://orf-live.ors-shoutcast.at/oe3-q1a" }
+  ];
+  var LIFE_KEY = "radio.spike.lifecycle";
+  var LS_KEY = "radio.spike.counter";
+  var audio = document.getElementById("audio");
+  var lines = [];
+
+  function ts() {
+    var d = new Date();
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function log(msg, cls) {
+    lines.unshift(ts() + " " + msg);
+    if (lines.length > 40) lines.pop();
+    document.getElementById("logtext").textContent = lines.join("\n");
+  }
+  window.onerror = function (msg, src, line) { log("FEHLER: " + msg + " @" + line); };
+
+  // ---------- Feature-Erkennung ----------
+  function supports(code) {
+    try { new Function(code); return true; } catch (e) { return false; }
+  }
+  function chromeVersion() {
+    var m = navigator.userAgent.match(/Chrom(e|ium)\/(\d+)/);
+    return m ? m[2] : "?";
+  }
+  function info() {
+    var f = [];
+    f.push("UA: " + navigator.userAgent);
+    f.push("Chromium: " + chromeVersion());
+    f.push("Fenster: " + window.innerWidth + "x" + window.innerHeight + " dpr " + (window.devicePixelRatio || 1) +
+      " · Screen " + screen.width + "x" + screen.height);
+    f.push("Seite: " + location.protocol + "//" + location.host);
+    f.push("ES2015 (let/=>/class): " + supports("let a = () => 1; class B {}"));
+    f.push("ES2017 async/await: " + supports("async function f(){ await 1; }"));
+    f.push("ES2018 Object-Spread: " + supports("var a = {...{}};"));
+    f.push("ES2020 ?. / ??: " + supports("var a = null; a?.b; a ?? 1;"));
+    f.push("fetch: " + (typeof window.fetch) + " · Promise: " + (typeof window.Promise) +
+      " · AbortController: " + (typeof window.AbortController));
+    f.push("localStorage: " + lsOk() + " · mediaSession: " + (!!navigator.mediaSession) +
+      " · Intl.DisplayNames: " + !!(window.Intl && window.Intl.DisplayNames));
+    f.push("CSS grid: " + (window.CSS && CSS.supports ? CSS.supports("display", "grid") : "?") +
+      " · CSS vars: " + (window.CSS && CSS.supports ? CSS.supports("--a", "0") : "?"));
+    f.push("audio MP3: '" + audio.canPlayType("audio/mpeg") + "' AAC: '" + audio.canPlayType("audio/aac") +
+      "' mp4a: '" + audio.canPlayType('audio/mp4; codecs="mp4a.40.2"') + "' HLS: '" +
+      audio.canPlayType("application/vnd.apple.mpegurl") + "'");
+    document.getElementById("info").textContent = f.join("\n");
+  }
+  function lsOk() {
+    try { localStorage.setItem("radio.spike.t", "1"); localStorage.removeItem("radio.spike.t"); return true; }
+    catch (e) { return "FEHLER " + e.message; }
+  }
+
+  // ---------- Lifecycle ----------
+  function lifeRead() {
+    try { return JSON.parse(localStorage.getItem(LIFE_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function life(type) {
+    var arr = lifeRead();
+    var d = new Date();
+    arr.push(d.getDate() + "." + (d.getMonth() + 1) + ". " + ts() + " " + type + " [" + (document.visibilityState || "?") +
+      ", audio " + (audio.paused ? "pausiert" : "läuft") + "]");
+    while (arr.length > 30) arr.shift();
+    try { localStorage.setItem(LIFE_KEY, JSON.stringify(arr)); } catch (e) { /* egal */ }
+    document.getElementById("life").textContent = arr.slice(-6).reverse().join("\n");
+  }
+  ["visibilitychange", "freeze", "resume"].forEach(function (t) {
+    document.addEventListener(t, function () { life(t); });
+  });
+  ["pagehide", "pageshow", "blur", "focus", "beforeunload"].forEach(function (t) {
+    window.addEventListener(t, function () { life(t); });
+  });
+
+  // ---------- Audio ----------
+  ["loadstart", "loadedmetadata", "canplay", "playing", "waiting", "stalled", "pause", "ended", "error", "emptied"].forEach(function (t) {
+    audio.addEventListener(t, function () {
+      log("audio " + t + (t === "error" && audio.error ? " code=" + audio.error.code : ""));
+    });
+  });
+  function play(url) {
+    stop();
+    audio.src = url;
+    var p = audio.play();
+    if (p && p.then) p.then(function () { log("play() ok"); }, function (e) { log("play() abgelehnt: " + e.name + " " + e.message); });
+    log("play " + url);
+  }
+  function stop() {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+
+  // ---------- Tests ----------
+  function testFetch(url) {
+    log("fetch " + url);
+    var t0 = Date.now();
+    fetch(url).then(function (r) {
+      log("→ HTTP " + r.status + " in " + (Date.now() - t0) + " ms");
+      return r.json();
+    }).then(function (j) {
+      log("→ JSON ok, " + (j.length !== undefined ? j.length + " Einträge" : "Objekt") + ": " + JSON.stringify(j).slice(0, 160));
+    }).catch(function (e) {
+      log("→ FEHLER (CORS?): " + e.name + " " + e.message);
+    });
+  }
+  function testStorage() {
+    var n = 0;
+    try { n = parseInt(localStorage.getItem(LS_KEY) || "0", 10) || 0; } catch (e) { log("LS lesen: " + e.message); }
+    try {
+      localStorage.setItem(LS_KEY, String(n + 1));
+      localStorage.setItem(LS_KEY + ".time", new Date().toString());
+      log("localStorage: alter Zähler " + n + ", neu " + (n + 1));
+    } catch (e) { log("LS schreiben: " + e.message); }
+  }
+  function readStorage() {
+    try {
+      log("localStorage gelesen: Zähler=" + localStorage.getItem(LS_KEY) + " geschrieben=" + localStorage.getItem(LS_KEY + ".time"));
+    } catch (e) { log("LS: " + e.message); }
+  }
+
+  var buttons = [];
+  function addBtn(parent, label, fn) {
+    var b = document.createElement("div");
+    b.className = "btn";
+    b.textContent = label;
+    b.onclick = fn;
+    document.getElementById(parent).appendChild(b);
+    buttons.push(b);
+  }
+  STREAMS.forEach(function (s) { addBtn("streams", s.name, function () { play(s.url); }); });
+  addBtn("streams", "Stop", function () { stop(); log("stop"); });
+  addBtn("streams", "Pause", function () { audio.pause(); });
+  addBtn("tests", "fetch /json/servers", function () { testFetch("https://all.api.radio-browser.info/json/servers"); });
+  addBtn("tests", "fetch Suche (de1)", function () {
+    testFetch("https://de1.api.radio-browser.info/json/stations/search?name=antenne&countrycode=AT&is_https=true&hidebroken=true&limit=5");
+  });
+  addBtn("tests", "localStorage schreiben", testStorage);
+  addBtn("tests", "localStorage lesen", readStorage);
+  addBtn("tests", "Lifecycle-Log leeren", function () {
+    try { localStorage.removeItem(LIFE_KEY); } catch (e) { /* egal */ }
+    document.getElementById("life").textContent = "";
+  });
+  addBtn("tests", "window.close()", function () { log("window.close()"); window.close(); });
+  addBtn("tests", "Neu laden", function () { location.reload(); });
+
+  // ---------- Tasten ----------
+  var focus = 0;
+  function mark() {
+    for (var i = 0; i < buttons.length; i++) buttons[i].className = "btn" + (i === focus ? " focused" : "");
+    if (buttons[focus].scrollIntoView) buttons[focus].scrollIntoView(false);
+  }
+  document.addEventListener("keydown", function (ev) {
+    document.getElementById("lastkey").textContent = "keyCode=" + ev.keyCode + "  key=" + ev.key + "  code=" + ev.code +
+      "  which=" + ev.which;
+    log("Taste keyCode=" + ev.keyCode + " key=" + ev.key);
+    var k = ev.keyCode;
+    if (k === 37 || k === 38) { focus = (focus - 1 + buttons.length) % buttons.length; mark(); ev.preventDefault(); }
+    else if (k === 39 || k === 40) { focus = (focus + 1) % buttons.length; mark(); ev.preventDefault(); }
+    else if (k === 13) { buttons[focus].onclick(); ev.preventDefault(); }
+    else if (k === 8) { ev.preventDefault(); } // Zurück nicht als Browser-Zurück auswerten
+  });
+
+  info();
+  mark();
+  life("start");
+  readStorage();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radiokastl</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="stylesheet" href="css/app.css?v=1.0.0">
+  <script>
+    /* Globale Fehleranzeige am Bildschirm – absichtlich ES5, damit sie auch
+       auf alten Engines läuft, wenn die App-Skripte einen Syntaxfehler werfen. */
+    window.RK_EARLY_ERRORS = [];
+    window.RK_FATAL = function (msg) {
+      var box = document.getElementById("fatal");
+      if (!box) { window.RK_EARLY_ERRORS.push(msg); return; }
+      box.style.display = "block";
+      var line = document.createElement("div");
+      line.textContent = msg;
+      box.appendChild(line);
+      while (box.childNodes.length > 6) box.removeChild(box.firstChild);
+      clearTimeout(window.RK_FATAL_T);
+      window.RK_FATAL_T = setTimeout(function () { box.style.display = "none"; box.innerHTML = ""; }, 20000);
+    };
+    window.onerror = function (msg, src, line, col) {
+      var where = (src || "").split("/").pop() + ":" + (line || "?") + ":" + (col || "?");
+      window.RK_EARLY_ERRORS.push(msg + " @ " + where);
+      window.RK_FATAL(msg + " @ " + where);
+      return false;
+    };
+  </script>
+</head>
+<body class="loading">
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">Radio<span>kastl</span></div>
+      <div class="topbar-right">
+        <span id="offline" class="offline hidden">Keine Internetverbindung</span>
+        <span id="clock" class="clock"></span>
+      </div>
+    </header>
+
+    <main id="main-screen" class="main">
+      <section class="col-list">
+        <div id="station-list" class="station-list"></div>
+      </section>
+      <section class="col-now">
+        <div id="now" class="now">
+          <div id="now-logo" class="now-logo"></div>
+          <div class="now-info">
+            <div class="now-label">Läuft gerade</div>
+            <div id="now-name" class="now-name"></div>
+            <div id="now-meta" class="now-meta"></div>
+            <div class="now-status"><span id="now-dot" class="dot"></span><span id="now-status"></span></div>
+            <div id="now-detail" class="now-detail"></div>
+          </div>
+        </div>
+        <div id="actions" class="actions"></div>
+      </section>
+    </main>
+
+    <footer id="legend" class="legend">
+      <span class="legend-item" data-legend="remove"><i class="ck ck-red"></i>Entfernen</span>
+      <span class="legend-item" data-legend="search"><i class="ck ck-green"></i>Suchen</span>
+      <span class="legend-item" data-legend="move"><i class="ck ck-yellow"></i>Verschieben</span>
+      <span class="legend-item" data-legend="debug"><i class="ck ck-blue"></i>Debug</span>
+      <span class="legend-spacer"></span>
+      <span class="legend-item legend-plain">OK Abspielen · Zurück Beenden</span>
+      <span id="version" class="version" data-legend="debug"></span>
+    </footer>
+  </div>
+
+  <div id="search" class="overlay hidden"></div>
+  <div id="dialog-root"></div>
+  <div id="debug" class="debug hidden"></div>
+  <div id="toast" class="toast"></div>
+  <div id="idle-saver" class="idle-saver">
+    <div class="saver-brand">Radio<span>kastl</span></div>
+    <div class="saver-name"></div>
+    <div class="saver-status"></div>
+  </div>
+  <div id="fatal" class="fatal"></div>
+
+  <audio id="audio" preload="none"></audio>
+
+  <script src="js/config.js?v=1.0.0"></script>
+  <script src="js/keys.js?v=1.0.0"></script>
+  <script src="js/storage.js?v=1.0.0"></script>
+  <script src="js/debug.js?v=1.0.0"></script>
+  <script src="js/player.js?v=1.0.0"></script>
+  <script src="js/api.js?v=1.0.0"></script>
+  <script src="js/focus.js?v=1.0.0"></script>
+  <script src="js/ui-dialog.js?v=1.0.0"></script>
+  <script src="js/ui-main.js?v=1.0.0"></script>
+  <script src="js/ui-search.js?v=1.0.0"></script>
+  <script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
