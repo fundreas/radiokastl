@@ -15,10 +15,11 @@ Plan und Hintergründe: [`vidaa-radio-plan.md`](vidaa-radio-plan.md) · Messerge
 ## Deployment auf GitHub Pages
 
 1. Repository auf GitHub anlegen und pushen (Branch `main`).
-2. *Settings → Pages → Build and deployment*: Source **Deploy from a branch**, Branch **`main`**, Ordner **`/ (root)`**.
-3. Nach ein bis zwei Minuten läuft die App unter `https://<user>.github.io/<repo>/`, der Spike unter `…/spike.html`.
+2. *Settings → Pages → Build and deployment*: Source **GitHub Actions**.
+3. Jeder Push auf `main` startet den Workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml); er lässt sich auch im Tab *Actions* von Hand starten.
+4. Nach ein bis zwei Minuten läuft die App unter `https://<user>.github.io/<repo>/`, der Spike unter `…/spike.html`.
 
-`.nojekyll` liegt bei, alle Pfade sind relativ.
+Veröffentlicht werden nur `index.html`, `spike.html`, `css/`, `js/`, `data/` und `assets/`. Alle Pfade sind relativ.
 
 **Vor jedem Deploy Version erhöhen**, sonst liefert der TV-Browser alte Dateien aus dem Cache:
 
